@@ -1,0 +1,19 @@
+name: Worker tick
+
+# Vercel's free plan only allows cron jobs once per day, far too infrequent for sending
+# confirmation emails and gradually-rated campaigns. This workflow pings the deployed
+# app's /api/cron/tick route every 5 minutes instead — free and unlimited on a public repo.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call worker tick endpoint
+        run: |
+          curl -sf -X POST "${{ secrets.CRON_TARGET_URL }}/api/cron/tick" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+            --max-time 120

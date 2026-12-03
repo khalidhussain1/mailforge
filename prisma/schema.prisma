@@ -1,0 +1,381 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Accounts ----------
+
+model User {
+  id           String      @id @default(cuid())
+  email        String      @unique
+  passwordHash String
+  name         String?
+  createdAt    DateTime    @default(now())
+  workspaces   WorkspaceMember[]
+}
+
+model Workspace {
+  id         String            @id @default(cuid())
+  name       String
+  apiKey     String            @unique @default(cuid())
+  /** Overrides the FROM_EMAIL/FROM_NAME/SUPPORT_EMAIL env vars when set — lets each workspace send under its own identity. */
+  fromName      String?
+  fromEmail     String?
+  supportEmail  String?
+  createdAt  DateTime          @default(now())
+  members    WorkspaceMember[]
+  contacts   Contact[]
+  companies  Company[]
+  tags       Tag[]
+  segments   Segment[]
+  templates  EmailTemplate[]
+  campaigns  Campaign[]
+  automations Automation[]
+  events     Event[]
+  suppressions Suppression[]
+  channels   ChannelIntegration[]
+}
+
+model WorkspaceMember {
+  id          String    @id @default(cuid())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+  workspaceId String
+  user        User      @relation(fields: [userId], references: [id])
+  userId      String
+  role        String    @default("OWNER")
+  createdAt   DateTime  @default(now())
+
+  @@unique([workspaceId, userId])
+}
+
+// ---------- Contacts & Segmentation ----------
+
+enum ContactStatus {
+  SUBSCRIBED
+  UNCONFIRMED
+  UNSUBSCRIBED
+  BOUNCED
+  COMPLAINED
+}
+
+model Contact {
+  id          String        @id @default(cuid())
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id])
+  workspaceId String
+  email       String
+  firstName   String?
+  lastName    String?
+  phone       String?
+  attributes  Json          @default("{}")
+  status      ContactStatus @default(UNCONFIRMED)
+  source      String?
+  confirmToken String?      @unique
+  confirmationSentAt DateTime?
+  company     Company?      @relation(fields: [companyId], references: [id])
+  companyId   String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  tags              ContactTag[]
+  events            Event[]
+  campaignRecipients CampaignRecipient[]
+  automationRuns    AutomationRun[]
+  automationEmailLogs AutomationEmailLog[]
+
+  @@unique([workspaceId, email])
+  @@index([workspaceId, status])
+}
+
+model Company {
+  id          String    @id @default(cuid())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+  workspaceId String
+  name        String
+  domain      String?
+  createdAt   DateTime  @default(now())
+
+  contacts Contact[]
+
+  @@unique([workspaceId, name])
+}
+
+model Tag {
+  id          String      @id @default(cuid())
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id])
+  workspaceId String
+  name        String
+  contacts    ContactTag[]
+
+  @@unique([workspaceId, name])
+}
+
+model ContactTag {
+  contact   Contact @relation(fields: [contactId], references: [id])
+  contactId String
+  tag       Tag     @relation(fields: [tagId], references: [id])
+  tagId     String
+
+  @@id([contactId, tagId])
+}
+
+// Segment.rules holds a serialized rule tree, e.g.:
+// { "match": "all", "conditions": [
+//     { "field": "attributes.plan", "op": "eq", "value": "pro" },
+//     { "field": "event.EMAIL_OPENED", "op": "gte_count", "value": 3, "withinDays": 30 }
+// ]}
+model Segment {
+  id          String    @id @default(cuid())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+  workspaceId String
+  name        String
+  rules       Json
+  isDynamic   Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  campaigns   Campaign[]
+  automations Automation[]
+}
+
+// ---------- Email content ----------
+
+model EmailTemplate {
+  id          String    @id @default(cuid())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+  workspaceId String
+  name        String
+  subject     String
+  htmlBody    String
+  // Optional instructions for AI personalization pass, e.g. tone, key points.
+  aiPromptHint String?
+  createdAt   DateTime  @default(now())
+  campaigns   Campaign[]
+  steps       AutomationStep[]
+}
+
+// ---------- Campaigns ----------
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  SENT
+  PAUSED
+}
+
+model Campaign {
+  id          String         @id @default(cuid())
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id])
+  workspaceId String
+  name        String
+  template    EmailTemplate  @relation(fields: [templateId], references: [id])
+  templateId  String
+  segment     Segment?       @relation(fields: [segmentId], references: [id])
+  segmentId   String?
+  status      CampaignStatus @default(DRAFT)
+  scheduledAt DateTime?
+  sentAt      DateTime?
+  createdAt   DateTime       @default(now())
+
+  recipients  CampaignRecipient[]
+}
+
+enum RecipientStatus {
+  PENDING
+  SENT
+  DELIVERED
+  OPENED
+  CLICKED
+  BOUNCED
+  COMPLAINED
+  UNSUBSCRIBED
+  FAILED
+}
+
+model CampaignRecipient {
+  id             String          @id @default(cuid())
+  campaign       Campaign        @relation(fields: [campaignId], references: [id])
+  campaignId     String
+  contact        Contact         @relation(fields: [contactId], references: [id])
+  contactId      String
+  status         RecipientStatus @default(PENDING)
+  trackingToken  String          @unique @default(cuid())
+  sentAt         DateTime?
+  openedAt       DateTime?
+  clickedAt      DateTime?
+  bouncedAt      DateTime?
+
+  @@unique([campaignId, contactId])
+}
+
+// ---------- Automation (sales funnels) ----------
+
+enum AutomationStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+}
+
+enum AutomationTrigger {
+  SEGMENT_ENTRY
+  TAG_ADDED
+  CONTACT_CREATED
+  CUSTOM_EVENT
+}
+
+model Automation {
+  id            String            @id @default(cuid())
+  workspace     Workspace         @relation(fields: [workspaceId], references: [id])
+  workspaceId   String
+  name          String
+  status        AutomationStatus  @default(DRAFT)
+  trigger       AutomationTrigger
+  // e.g. { "segmentId": "..." } or { "tagName": "..." } or { "eventType": "PURCHASE" }
+  triggerConfig Json
+  segment       Segment?          @relation(fields: [segmentId], references: [id])
+  segmentId     String?
+  createdAt     DateTime          @default(now())
+
+  steps         AutomationStep[]
+  runs          AutomationRun[]
+}
+
+enum StepType {
+  SEND_EMAIL
+  WAIT
+  CONDITION
+  ADD_TAG
+  REMOVE_TAG
+  WEBHOOK
+  SMS
+  /** Unconditional jump to a specific step order — used internally by the visual builder
+      to make a CONDITION's true branch skip over the false branch's steps. */
+  JUMP
+}
+
+model AutomationStep {
+  id            String      @id @default(cuid())
+  automation    Automation  @relation(fields: [automationId], references: [id])
+  automationId  String
+  order         Int
+  type          StepType
+  // SEND_EMAIL: { } (uses templateId below)
+  // WAIT: { "hours": 24 }
+  // CONDITION: { "field": "...", "op": "...", "value": "...", "onTrueStepOrder": n, "onFalseStepOrder": m }
+  // ADD_TAG / REMOVE_TAG: { "tagName": "..." }
+  // WEBHOOK: { "url": "..." }
+  // SMS: { "body": "..." }  (stub until SMS provider is configured)
+  config        Json
+  template      EmailTemplate? @relation(fields: [templateId], references: [id])
+  templateId    String?
+
+  @@unique([automationId, order])
+}
+
+enum AutomationRunStatus {
+  RUNNING
+  WAITING
+  COMPLETED
+  FAILED
+}
+
+model AutomationRun {
+  id              String              @id @default(cuid())
+  automation      Automation          @relation(fields: [automationId], references: [id])
+  automationId    String
+  contact         Contact             @relation(fields: [contactId], references: [id])
+  contactId       String
+  currentStepOrder Int                @default(0)
+  status          AutomationRunStatus @default(RUNNING)
+  resumeAt        DateTime?
+  startedAt       DateTime            @default(now())
+  completedAt     DateTime?
+
+  @@unique([automationId, contactId])
+  @@index([status, resumeAt])
+
+  emailLogs AutomationEmailLog[]
+}
+
+/** Open/click tracking for emails sent by automation steps (campaigns use CampaignRecipient instead). */
+model AutomationEmailLog {
+  id              String        @id @default(cuid())
+  run             AutomationRun @relation(fields: [automationRunId], references: [id])
+  automationRunId String
+  contact         Contact       @relation(fields: [contactId], references: [id])
+  contactId       String
+  trackingToken   String        @unique @default(cuid())
+  sentAt          DateTime      @default(now())
+  openedAt        DateTime?
+  clickedAt       DateTime?
+}
+
+// ---------- Analytics / behavior events ----------
+
+enum EventType {
+  EMAIL_SENT
+  EMAIL_OPENED
+  EMAIL_CLICKED
+  EMAIL_BOUNCED
+  EMAIL_COMPLAINED
+  UNSUBSCRIBED
+  SUBSCRIBED
+  PAGE_VISIT
+  PURCHASE
+  CUSTOM
+}
+
+model Event {
+  id          String    @id @default(cuid())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+  workspaceId String
+  contact     Contact   @relation(fields: [contactId], references: [id])
+  contactId   String
+  type        EventType
+  metadata    Json      @default("{}")
+  createdAt   DateTime  @default(now())
+
+  @@index([workspaceId, contactId, type])
+  @@index([workspaceId, type, createdAt])
+}
+
+// ---------- Deliverability / compliance ----------
+
+enum SuppressionReason {
+  UNSUBSCRIBED
+  BOUNCED
+  COMPLAINED
+  MANUAL
+}
+
+model Suppression {
+  id          String            @id @default(cuid())
+  workspace   Workspace         @relation(fields: [workspaceId], references: [id])
+  workspaceId String
+  email       String
+  reason      SuppressionReason
+  createdAt   DateTime          @default(now())
+
+  @@unique([workspaceId, email])
+}
+
+// ---------- Multi-channel (pluggable, inactive until configured) ----------
+
+enum ChannelType {
+  SMS_TWILIO
+  WEBSITE_CHAT
+  SOCIAL_WEBHOOK
+}
+
+model ChannelIntegration {
+  id          String      @id @default(cuid())
+  workspace   Workspace   @relation(fields: [workspaceId], references: [id])
+  workspaceId String
+  type        ChannelType
+  enabled     Boolean     @default(false)
+  config      Json        @default("{}")
+  createdAt   DateTime    @default(now())
+
+  @@unique([workspaceId, type])
+}
