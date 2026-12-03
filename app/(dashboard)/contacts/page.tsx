@@ -14,16 +14,31 @@ const STATUS_BADGE: Record<string, string> = {
   COMPLAINED: "mf-badge-error",
 };
 
-export default async function ContactsPage() {
+const PAGE_SIZE = 50;
+
+export default async function ContactsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   const workspace = await getCurrentWorkspace();
   if (!workspace) return null;
 
-  const contacts = await db.contact.findMany({
-    where: { workspaceId: workspace.id },
-    orderBy: { createdAt: "desc" },
-    take: 100,
-    include: { tags: { include: { tag: true } } },
-  });
+  const { page: pageParam } = await searchParams;
+  const page = Math.max(1, Number(pageParam ?? "1"));
+
+  const [contacts, total] = await Promise.all([
+    db.contact.findMany({
+      where: { workspaceId: workspace.id },
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+      include: { tags: { include: { tag: true } } },
+    }),
+    db.contact.count({ where: { workspaceId: workspace.id } }),
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <div>
@@ -74,6 +89,24 @@ export default async function ContactsPage() {
           <p className="p-8 text-center text-sm" style={{ color: "var(--color-ink-faint)" }}>No contacts yet.</p>
         )}
       </div>
+
+      {totalPages > 1 && (
+        <div className="mt-4 flex items-center justify-between text-xs" style={{ color: "var(--color-ink-muted)" }}>
+          <span>Page {page} of {totalPages} · {total} total</span>
+          <div className="flex gap-2">
+            {page > 1 && (
+              <Link href={`/contacts?page=${page - 1}`} className="mf-btn mf-btn-secondary">
+                Previous
+              </Link>
+            )}
+            {page < totalPages && (
+              <Link href={`/contacts?page=${page + 1}`} className="mf-btn mf-btn-secondary">
+                Next
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
