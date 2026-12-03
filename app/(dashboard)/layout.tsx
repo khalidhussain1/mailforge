@@ -3,6 +3,7 @@ import { getCurrentUser, getCurrentWorkspace } from "@/lib/auth";
 import { Sidebar } from "@/components/Sidebar";
 import { UserMenu } from "@/components/UserMenu";
 import { CommandPalette } from "@/components/CommandPalette";
+import { Toaster } from "@/components/Toaster";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
@@ -30,6 +31,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <main className="flex-1 p-8">{children}</main>
       </div>
       <CommandPalette />
+      <Toaster />
     </div>
   );
 }

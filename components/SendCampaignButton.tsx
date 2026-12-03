@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Send } from "lucide-react";
+import { toast } from "@/lib/toast";
 
 export function SendCampaignButton({ campaignId }: { campaignId: string }) {
   const router = useRouter();
@@ -21,9 +22,11 @@ export function SendCampaignButton({ campaignId }: { campaignId: string }) {
       return;
     }
     if (data.queued === 0) {
-      alert(
+      toast.error(
         "0 contacts were queued — nobody will receive this campaign. This usually means no contacts have confirmed their subscription yet (status must be SUBSCRIBED, not UNCONFIRMED).",
       );
+    } else {
+      toast.success(`Queued ${data.queued} contact(s) for sending.`);
     }
     router.refresh();
   }

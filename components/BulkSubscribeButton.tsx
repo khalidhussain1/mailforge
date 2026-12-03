@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
+import { toast } from "@/lib/toast";
 
 export function BulkSubscribeButton() {
   const router = useRouter();
@@ -15,7 +16,8 @@ export function BulkSubscribeButton() {
     const data = await res.json();
     setLoading(false);
     router.refresh();
-    if (res.ok) alert(`Marked ${data.updated} contact(s) as subscribed.`);
+    if (res.ok) toast.success(`Marked ${data.updated} contact(s) as subscribed.`);
+    else toast.error("Something went wrong — please try again.");
   }
 
   return (

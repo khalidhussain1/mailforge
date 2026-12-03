@@ -155,3 +155,8 @@ body {
 .mf-badge-warning { background: var(--color-warning-bg); color: var(--color-warning); }
 .mf-badge-error { background: var(--color-error-bg); color: var(--color-error); }
 .mf-badge-violet { background: #f5f3ff; color: var(--color-violet); }
+
+@keyframes mf-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
