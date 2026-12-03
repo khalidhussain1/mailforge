@@ -5,6 +5,7 @@ import { getCurrentWorkspace } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { EVENT_LABEL } from "@/lib/events/labels";
 import { CompanyPicker } from "@/components/CompanyPicker";
+import { ContactStatusButton } from "@/components/ContactStatusButton";
 
 const STATUS_BADGE: Record<string, string> = {
   SUBSCRIBED: "mf-badge-success",
@@ -62,7 +63,10 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
             </div>
           )}
         </div>
-        <span className={`mf-badge ${STATUS_BADGE[contact.status]}`}>{contact.status}</span>
+        <div className="flex items-center gap-2">
+          <span className={`mf-badge ${STATUS_BADGE[contact.status]}`}>{contact.status}</span>
+          <ContactStatusButton contactId={contact.id} status={contact.status} />
+        </div>
       </div>
 
       <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">

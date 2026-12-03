@@ -4,6 +4,7 @@ import { getCurrentWorkspace } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { AddContactForm } from "@/components/AddContactForm";
 import { ImportContactsWizard } from "@/components/ImportContactsWizard";
+import { ContactStatusButton } from "@/components/ContactStatusButton";
 
 const STATUS_BADGE: Record<string, string> = {
   SUBSCRIBED: "mf-badge-success",
@@ -47,6 +48,7 @@ export default async function ContactsPage() {
               <th>Status</th>
               <th>Tags</th>
               <th>Added</th>
+              <th></th>
             </tr>
           </thead>
           <tbody>
@@ -63,6 +65,7 @@ export default async function ContactsPage() {
                 </td>
                 <td style={{ color: "var(--color-ink-muted)" }}>{c.tags.map((t) => t.tag.name).join(", ")}</td>
                 <td style={{ color: "var(--color-ink-muted)" }}>{c.createdAt.toLocaleDateString()}</td>
+                <td><ContactStatusButton contactId={c.id} status={c.status} /></td>
               </tr>
             ))}
           </tbody>
