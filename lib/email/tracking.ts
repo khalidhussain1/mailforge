@@ -19,29 +19,12 @@ async function resolveToken(token: string) {
   return null;
 }
 
-export async function recordOpen(token: string): Promise<void> {
-  const resolved = await resolveToken(token);
-  if (!resolved) return;
-
-  if (resolved.kind === "campaign") {
-    const r = resolved.record;
-    await db.campaignRecipient.update({
-      where: { id: r.id },
-      data: { openedAt: r.openedAt ?? new Date(), status: r.status === "CLICKED" ? r.status : "OPENED" },
-    });
-    await db.event.create({ data: { workspaceId: resolved.workspaceId, contactId: r.contactId, type: "EMAIL_OPENED" } });
-  } else {
-    const r = resolved.record;
-    await db.automationEmailLog.update({ where: { id: r.id }, data: { openedAt: r.openedAt ?? new Date() } });
-    await db.event.create({ data: { workspaceId: resolved.workspaceId, contactId: r.contactId, type: "EMAIL_OPENED" } });
-  }
-}
-
 /**
  * A click can only happen if the email was actually opened/rendered, so it always
- * implies an open too — this matters because the open-tracking pixel is frequently
- * blocked by email clients by default, undercounting opens, while a click is never a
- * false negative.
+ * implies an open too. This is the ONLY way an "open" is ever recorded — there is no
+ * open-tracking pixel, since Gmail/Apple Mail auto-fetch images for every received
+ * message regardless of whether a human opens it, making pixel-based opens meaningless.
+ * A click is never a false positive, so it's the sole open signal this app reports.
  */
 export async function recordClick(token: string): Promise<void> {
   const resolved = await resolveToken(token);

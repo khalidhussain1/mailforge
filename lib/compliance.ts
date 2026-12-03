@@ -42,27 +42,26 @@ export function listUnsubscribeHeader(trackingToken: string, supportEmail: strin
   return `<mailto:${supportEmail}>, <${unsubscribeUrl(trackingToken)}>`;
 }
 
-export function openPixelUrl(trackingToken: string): string {
-  return `${baseUrl()}/api/track/open/${trackingToken}`;
-}
-
 /** Wraps an outbound link so clicks are recorded before redirecting. */
 export function clickTrackingUrl(trackingToken: string, destination: string): string {
   return `${baseUrl()}/api/track/click/${trackingToken}?to=${encodeURIComponent(destination)}`;
 }
 
 /**
- * Rewrites <a href="..."> links in HTML to go through click tracking, and appends
- * an open-tracking pixel + unsubscribe footer. Keeps emails compliant and measurable.
+ * Rewrites <a href="..."> links in HTML to go through click tracking, and appends an
+ * unsubscribe footer. Deliberately no open-tracking pixel: Gmail and other clients
+ * auto-fetch every image as soon as a message is received (for their own privacy/caching
+ * reasons), regardless of whether a human ever looks at it — so a pixel reports "opened"
+ * within seconds of sending even when nobody has read the email. A real click is never a
+ * false positive, so click-through is the only open signal this app reports.
  */
 export function instrumentHtml(html: string, trackingToken: string, unsubscribeEmail: string): string {
   const withTrackedLinks = html.replace(
     /href="(https?:\/\/[^"]+)"/g,
     (_match, url: string) => `href="${clickTrackingUrl(trackingToken, url)}"`,
   );
-  const pixel = `<img src="${openPixelUrl(trackingToken)}" width="1" height="1" alt="" style="display:none" />`;
   const footer = `<p style="font-size:12px;color:#888">You're receiving this email because you opted in. <a href="${unsubscribeUrl(
     trackingToken,
   )}">Unsubscribe</a> | Contact: ${unsubscribeEmail}</p>`;
-  return `${withTrackedLinks}${footer}${pixel}`;
+  return `${withTrackedLinks}${footer}`;
 }
