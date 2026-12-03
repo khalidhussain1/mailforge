@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { AddContactForm } from "@/components/AddContactForm";
 import { ImportContactsWizard } from "@/components/ImportContactsWizard";
 import { ContactStatusButton } from "@/components/ContactStatusButton";
+import { BulkSubscribeButton } from "@/components/BulkSubscribeButton";
 
 const STATUS_BADGE: Record<string, string> = {
   SUBSCRIBED: "mf-badge-success",
@@ -14,7 +15,7 @@ const STATUS_BADGE: Record<string, string> = {
   COMPLAINED: "mf-badge-error",
 };
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 10;
 
 export default async function ContactsPage({
   searchParams,
@@ -51,6 +52,9 @@ export default async function ContactsPage({
         <AddContactForm />
         <div className="border-t pt-4" style={{ borderColor: "var(--color-border)" }}>
           <ImportContactsWizard />
+        </div>
+        <div className="border-t pt-4" style={{ borderColor: "var(--color-border)" }}>
+          <BulkSubscribeButton />
         </div>
       </div>
 
