@@ -40,6 +40,7 @@ export async function sendCampaignEmail(recipientId: string): Promise<void> {
       subject,
       html: instrumented,
       listUnsubscribeHeader: listUnsubscribeHeader(recipient.trackingToken, identity.supportEmail),
+      tags: [`campaign-recipient:${recipient.id}`],
     });
 
     await db.$transaction([
@@ -95,6 +96,7 @@ export async function sendAutomationEmail(automationRunId: string, contactId: st
     subject,
     html: instrumented,
     listUnsubscribeHeader: listUnsubscribeHeader(trackingToken, identity.supportEmail),
+    tags: [`automation-log:${log.id}`],
   });
 
   await db.event.create({

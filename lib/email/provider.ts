@@ -7,6 +7,10 @@ export interface SendEmailParams {
   html: string;
   /** RFC 8058 unsubscribe header value, e.g. "<mailto:unsub@x.com>, <https://.../unsubscribe/TOKEN>" */
   listUnsubscribeHeader: string;
+  /** Echoed back on every Brevo webhook event for this message (bounce, spam, click, ...) so the
+   * webhook handler can correlate an async delivery event back to the exact CampaignRecipient or
+   * AutomationEmailLog row it belongs to, instead of guessing from the recipient's email alone. */
+  tags?: string[];
 }
 
 export interface EmailProvider {
@@ -37,6 +41,7 @@ class BrevoProvider implements EmailProvider {
           "List-Unsubscribe": params.listUnsubscribeHeader,
           "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         },
+        ...(params.tags ? { tags: params.tags } : {}),
       }),
     });
 
