@@ -4,13 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2 } from "lucide-react";
 import { toast } from "@/lib/toast";
+import { confirmDialog } from "@/lib/confirm";
 
 export function BulkSubscribeButton() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   async function handleClick() {
-    if (!confirm("Mark every contact that isn't already subscribed as SUBSCRIBED, without going through email confirmation? Only do this if they've genuinely agreed to receive emails.")) return;
+    if (!(await confirmDialog("Mark every contact that isn't already subscribed as SUBSCRIBED, without going through email confirmation? Only do this if they've genuinely agreed to receive emails."))) return;
     setLoading(true);
     const res = await fetch("/api/contacts/bulk-subscribe", { method: "POST" });
     const data = await res.json();

@@ -4,13 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Repeat2 } from "lucide-react";
 import { toast } from "@/lib/toast";
+import { confirmDialog } from "@/lib/confirm";
 
 export function FollowUpButton({ campaignId, nonClickerCount }: { campaignId: string; nonClickerCount: number }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   async function handleClick() {
-    if (!confirm(`Send a follow-up to the ${nonClickerCount} contact(s) who didn't click? This creates and queues a new campaign using the same template.`)) return;
+    if (!(await confirmDialog(`Send a follow-up to the ${nonClickerCount} contact(s) who didn't click? This creates and queues a new campaign using the same template.`))) return;
     setLoading(true);
     const res = await fetch(`/api/campaigns/${campaignId}/follow-up`, { method: "POST" });
     const data = await res.json();

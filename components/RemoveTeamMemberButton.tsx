@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
+import { confirmDialog } from "@/lib/confirm";
 
 export function RemoveTeamMemberButton({ memberId }: { memberId: string }) {
   const router = useRouter();
@@ -10,7 +11,7 @@ export function RemoveTeamMemberButton({ memberId }: { memberId: string }) {
   const [error, setError] = useState<string | null>(null);
 
   async function handleRemove() {
-    if (!confirm("Remove this person from the workspace?")) return;
+    if (!(await confirmDialog("Remove this person from the workspace?"))) return;
     setLoading(true);
     setError(null);
     const res = await fetch(`/api/workspace/members/${memberId}`, { method: "DELETE" });

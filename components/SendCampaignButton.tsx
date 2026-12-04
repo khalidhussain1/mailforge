@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Send } from "lucide-react";
 import { toast } from "@/lib/toast";
+import { confirmDialog } from "@/lib/confirm";
 
 export function SendCampaignButton({ campaignId }: { campaignId: string }) {
   const router = useRouter();
@@ -11,7 +12,7 @@ export function SendCampaignButton({ campaignId }: { campaignId: string }) {
   const [error, setError] = useState<string | null>(null);
 
   async function handleClick() {
-    if (!confirm("Queue this campaign for sending now? Delivery happens gradually via the worker process.")) return;
+    if (!(await confirmDialog("Queue this campaign for sending now? Delivery happens gradually via the worker process."))) return;
     setLoading(true);
     setError(null);
     const res = await fetch(`/api/campaigns/${campaignId}/send`, { method: "POST" });

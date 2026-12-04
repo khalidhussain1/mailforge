@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
+import { confirmDialog } from "@/lib/confirm";
 
 export function DeleteTemplateButton({ templateId, templateName }: { templateId: string; templateName: string }) {
   const router = useRouter();
@@ -10,7 +11,7 @@ export function DeleteTemplateButton({ templateId, templateName }: { templateId:
   const [error, setError] = useState<string | null>(null);
 
   async function handleClick() {
-    if (!confirm(`Delete "${templateName}"? This can't be undone.`)) return;
+    if (!(await confirmDialog(`Delete "${templateName}"? This can't be undone.`))) return;
     setLoading(true);
     setError(null);
     const res = await fetch(`/api/templates/${templateId}`, { method: "DELETE" });

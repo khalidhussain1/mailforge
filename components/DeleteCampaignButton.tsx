@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
+import { confirmDialog } from "@/lib/confirm";
 
 export function DeleteCampaignButton({ campaignId, campaignName }: { campaignId: string; campaignName: string }) {
   const router = useRouter();
@@ -10,7 +11,7 @@ export function DeleteCampaignButton({ campaignId, campaignName }: { campaignId:
   const [error, setError] = useState<string | null>(null);
 
   async function handleClick() {
-    if (!confirm(`Delete "${campaignName}"? This removes its recipient/tracking data too and can't be undone.`)) return;
+    if (!(await confirmDialog(`Delete "${campaignName}"? This removes its recipient/tracking data too and can't be undone.`))) return;
     setLoading(true);
     setError(null);
     const res = await fetch(`/api/campaigns/${campaignId}`, { method: "DELETE" });

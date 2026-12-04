@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
+import { confirmDialog } from "@/lib/confirm";
 
 export function RemoveSuppressionButton({ id }: { id: string }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   async function handleClick() {
-    if (!confirm("Remove this address from the suppression list? They'll become eligible for future campaigns again.")) return;
+    if (!(await confirmDialog("Remove this address from the suppression list? They'll become eligible for future campaigns again."))) return;
     setLoading(true);
     await fetch(`/api/suppression/${id}`, { method: "DELETE" });
     setLoading(false);

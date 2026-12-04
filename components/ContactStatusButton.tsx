@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, XCircle } from "lucide-react";
+import { confirmDialog } from "@/lib/confirm";
 
 export function ContactStatusButton({ contactId, status }: { contactId: string; status: string }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   async function setStatus(newStatus: "SUBSCRIBED" | "UNSUBSCRIBED") {
-    if (newStatus === "SUBSCRIBED" && !confirm("Mark this contact as subscribed without going through email confirmation? Only do this if they've genuinely agreed to receive emails.")) return;
+    if (newStatus === "SUBSCRIBED" && !(await confirmDialog("Mark this contact as subscribed without going through email confirmation? Only do this if they've genuinely agreed to receive emails."))) return;
     setLoading(true);
     await fetch(`/api/contacts/${contactId}`, {
       method: "PATCH",

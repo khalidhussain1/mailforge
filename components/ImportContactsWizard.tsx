@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Upload, ArrowRight, ArrowLeft, CheckCircle2, AlertTriangle } from "lucide-react";
+import { confirmDialog } from "@/lib/confirm";
 
 type Field = "email" | "firstName" | "lastName" | "phone" | "attribute" | "ignore";
 
@@ -90,9 +91,9 @@ export function ImportContactsWizard() {
   async function handleConfirm() {
     if (
       skipConfirmation &&
-      !confirm(
+      !(await confirmDialog(
         "You're about to mark all imported contacts as already subscribed, with no confirmation email. Only do this for people who have already agreed to receive emails from you. Continue?",
-      )
+      ))
     ) {
       return;
     }
