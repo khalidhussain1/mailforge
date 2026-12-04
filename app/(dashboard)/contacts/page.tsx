@@ -34,7 +34,7 @@ export default async function ContactsPage({
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: { tags: { include: { tag: true } } },
+      include: { tags: { include: { tag: true } }, _count: { select: { campaignRecipients: true } } },
     }),
     db.contact.count({ where: { workspaceId: workspace.id } }),
   ]);
@@ -66,6 +66,7 @@ export default async function ContactsPage({
               <th>Name</th>
               <th>Status</th>
               <th>Tags</th>
+              <th>Campaigns</th>
               <th>Added</th>
               <th></th>
             </tr>
@@ -83,6 +84,9 @@ export default async function ContactsPage({
                   <span className={`mf-badge ${STATUS_BADGE[c.status]}`}>{c.status}</span>
                 </td>
                 <td style={{ color: "var(--color-ink-muted)" }}>{c.tags.map((t) => t.tag.name).join(", ")}</td>
+                <td style={{ color: "var(--color-ink-muted)" }}>
+                  <Link href={`/contacts/${c.id}`} className="hover:underline">{c._count.campaignRecipients}×</Link>
+                </td>
                 <td style={{ color: "var(--color-ink-muted)" }}>{c.createdAt.toLocaleDateString()}</td>
                 <td><ContactStatusButton contactId={c.id} status={c.status} /></td>
               </tr>

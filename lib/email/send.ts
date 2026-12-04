@@ -3,6 +3,7 @@ import { getEmailProvider } from "@/lib/email/provider";
 import { instrumentHtml, isSuppressed, listUnsubscribeHeader } from "@/lib/compliance";
 import { personalizeEmail } from "@/lib/personalization/generate";
 import { getSenderIdentity } from "@/lib/settings/senderIdentity";
+import { addTag } from "@/lib/tags";
 
 /**
  * Sends a single campaign email to one recipient, enforcing suppression rules and
@@ -55,6 +56,10 @@ export async function sendCampaignEmail(recipientId: string): Promise<void> {
         },
       }),
     ]);
+
+    // So which campaigns a contact has received is visible at a glance (contacts list/detail
+    // tags) and filterable as a segment condition, without opening every contact individually.
+    await addTag(recipient.campaign.workspaceId, recipient.contactId, `Sent: ${recipient.campaign.name}`);
   } catch (err) {
     console.error(`Failed to send to ${recipient.contact.email}:`, err);
     await db.campaignRecipient.update({ where: { id: recipientId }, data: { status: "FAILED" } });
