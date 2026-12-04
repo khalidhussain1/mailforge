@@ -18,19 +18,44 @@ async function promoteScheduledCampaigns(): Promise<void> {
   }
 }
 
+/**
+ * Sends pending campaign emails, respecting two caps at once: the overall
+ * CAMPAIGN_BATCH_SIZE per tick (across all campaigns, so one huge list can't starve others
+ * or hammer the mail provider), and each campaign's own optional dailySendLimit (so a
+ * campaign meant to trickle out — e.g. 25/day — doesn't drain its whole list the moment the
+ * worker has a free tick; the rest carries over to later ticks today, then tomorrow).
+ */
 async function sendPendingCampaignEmails(): Promise<void> {
-  const pending = await db.campaignRecipient.findMany({
-    where: { status: "PENDING", campaign: { status: "SENDING" } },
-    take: CAMPAIGN_BATCH_SIZE,
-    select: { id: true, campaignId: true },
-  });
-  for (const recipient of pending) {
-    await sendCampaignEmail(recipient.id);
+  const activeCampaigns = await db.campaign.findMany({ where: { status: "SENDING" } });
+  let totalSentThisTick = 0;
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+
+  for (const campaign of activeCampaigns) {
+    if (totalSentThisTick >= CAMPAIGN_BATCH_SIZE) break;
+
+    let take = CAMPAIGN_BATCH_SIZE - totalSentThisTick;
+    if (campaign.dailySendLimit != null) {
+      const sentToday = await db.campaignRecipient.count({
+        where: { campaignId: campaign.id, sentAt: { gte: todayStart } },
+      });
+      take = Math.min(take, Math.max(0, campaign.dailySendLimit - sentToday));
+    }
+    if (take <= 0) continue;
+
+    const pending = await db.campaignRecipient.findMany({
+      where: { campaignId: campaign.id, status: "PENDING" },
+      take,
+      select: { id: true },
+    });
+    for (const recipient of pending) {
+      await sendCampaignEmail(recipient.id);
+      totalSentThisTick++;
+    }
+    if (pending.length > 0) console.log(`[worker] Sent ${pending.length} email(s) for campaign ${campaign.id}.`);
   }
-  if (pending.length > 0) console.log(`[worker] Sent ${pending.length} campaign email(s).`);
 
   // Close out campaigns with nothing left to send.
-  const activeCampaigns = await db.campaign.findMany({ where: { status: "SENDING" } });
   for (const campaign of activeCampaigns) {
     const remaining = await db.campaignRecipient.count({ where: { campaignId: campaign.id, status: "PENDING" } });
     if (remaining === 0) {

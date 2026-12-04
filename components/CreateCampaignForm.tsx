@@ -52,6 +52,7 @@ export function CreateCampaignForm({ templates, segments }: { templates: Option[
         templateId: form.get("templateId"),
         segmentId: form.get("segmentId") || undefined,
         scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
+        dailySendLimit: form.get("dailySendLimit") ? Number(form.get("dailySendLimit")) : undefined,
       }),
     });
     setLoading(false);
@@ -99,6 +100,10 @@ export function CreateCampaignForm({ templates, segments }: { templates: Option[
       <label className="text-xs" style={{ color: "var(--color-ink-muted)" }}>
         Schedule for later (optional):
         <input name="scheduledAt" type="datetime-local" className="mf-input ml-2" />
+      </label>
+      <label className="text-xs" style={{ color: "var(--color-ink-muted)" }}>
+        Daily send limit (optional — e.g. 25 to trickle out instead of sending all at once):
+        <input name="dailySendLimit" type="number" min={1} placeholder="No limit" className="mf-input ml-2" style={{ width: 90 }} />
       </label>
       <button disabled={loading} className="mf-btn mf-btn-primary self-start">
         <Plus size={14} /> {loading ? "Saving..." : "Create campaign"}

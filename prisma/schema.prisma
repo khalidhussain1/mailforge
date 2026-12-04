@@ -178,6 +178,14 @@ model Campaign {
   sentAt      DateTime?
   createdAt   DateTime       @default(now())
 
+  /** Caps how many emails this campaign sends per calendar day; null = no cap (drains as fast as the worker allows). */
+  dailySendLimit Int?
+
+  /** Set when this campaign was auto-generated as a follow-up to another campaign's non-clickers. */
+  followUpOf   Campaign?  @relation("CampaignFollowUp", fields: [followUpOfId], references: [id])
+  followUpOfId String?
+  followUps    Campaign[] @relation("CampaignFollowUp")
+
   recipients  CampaignRecipient[]
 }
 

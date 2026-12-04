@@ -8,6 +8,7 @@ const schema = z.object({
   templateId: z.string(),
   segmentId: z.string().optional(),
   scheduledAt: z.string().datetime().optional(),
+  dailySendLimit: z.number().int().positive().optional(),
 });
 
 export async function GET() {
@@ -35,6 +36,7 @@ export async function POST(req: NextRequest) {
       templateId: body.data.templateId,
       segmentId: body.data.segmentId,
       scheduledAt: body.data.scheduledAt ? new Date(body.data.scheduledAt) : undefined,
+      dailySendLimit: body.data.dailySendLimit,
       status: body.data.scheduledAt ? "SCHEDULED" : "DRAFT",
     },
   });
