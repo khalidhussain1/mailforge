@@ -41,7 +41,7 @@ export function createBlock(type: BlockType): Block {
     case "spacer":
       return { id, type, height: 24 };
     case "social":
-      return { id, type, facebook: "https://facebook.com/yourpage", instagram: "https://instagram.com/yourpage", telegram: "https://t.me/yourchannel" };
+      return { id, type, facebook: "", instagram: "", telegram: "https://t.me/stella051811" };
   }
 }
 
@@ -66,12 +66,21 @@ function renderBlock(block: Block): string {
     case "spacer":
       return `<div style="height:${block.height}px"></div>`;
     case "social":
+    {
+      // Only channels with a URL filled in are shown.
+      const links = [
+        { url: block.facebook, label: "Facebook", color: "#1877f2" },
+        { url: block.instagram, label: "Instagram", color: "#e4405f" },
+        { url: block.telegram, label: "Telegram", color: "#229ed9" },
+      ]
+        .filter((l) => l.url.trim())
+        .map((l) => `<a href="${escapeHtml(l.url.trim())}" style="color:${l.color};text-decoration:none">${l.label}</a>`);
+      if (links.length === 0) return "";
       return `<p style="margin:16px 0 0;font-size:13px;color:#6b7280;font-family:sans-serif">
   Stay connected:
-  <a href="${escapeHtml(block.facebook)}" style="color:#1877f2;text-decoration:none">Facebook</a> ·
-  <a href="${escapeHtml(block.instagram)}" style="color:#e4405f;text-decoration:none">Instagram</a> ·
-  <a href="${escapeHtml(block.telegram)}" style="color:#229ed9;text-decoration:none">Telegram</a>
+  ${links.join(" ·\n  ")}
 </p>`;
+    }
   }
 }
 

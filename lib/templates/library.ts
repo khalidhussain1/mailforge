@@ -5,16 +5,44 @@ export interface StarterTemplate {
   htmlBody: string;
 }
 
+/** The business's real contact channels: edit here and every starter template follows. */
+const SOCIAL = {
+  snapchat: "https://snapchat.com/t/evrN5Elx",
+  snapchatLabel: "snapchat.com/t/evrN5Elx",
+  telegram: "https://t.me/stella051811",
+  telegramLabel: "@stella051811",
+  whatsapp: "https://wa.me/18564933082",
+  whatsappLabel: "+1 (856) 493-3082",
+};
+
 const SOCIAL_FOOTER = `
 <p style="margin-top:24px;font-size:13px;color:#6b7280">
   Stay connected:
-  <a href="https://facebook.com/yourpage" style="color:#1877f2;text-decoration:none">Facebook</a> ·
-  <a href="https://instagram.com/yourpage" style="color:#e4405f;text-decoration:none">Instagram</a> ·
-  <a href="https://t.me/yourchannel" style="color:#229ed9;text-decoration:none">Telegram</a>
-</p>
-<!-- Replace the three links above with your real page/channel URLs before sending. -->`;
+  <a href="${SOCIAL.telegram}" style="color:#229ed9;text-decoration:none">Telegram</a> ·
+  <a href="${SOCIAL.snapchat}" style="color:#d4a800;text-decoration:none">Snapchat</a> ·
+  <a href="${SOCIAL.whatsapp}" style="color:#25d366;text-decoration:none">WhatsApp</a>
+</p>`;
 
 export const STARTER_TEMPLATES: StarterTemplate[] = [
+  {
+    // Written to stay in the Primary inbox: reads like a personal note, no images,
+    // no buttons, no sales words, plain-text links, and it invites a reply.
+    category: "Welcome",
+    name: "Simple hello (inbox-friendly)",
+    subject: "Hi {{firstName}}, quick hello",
+    htmlBody: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#222">
+<p>Hi {{firstName}},</p>
+<p>Just a quick hello from us. We hope you're doing well.</p>
+<p>If you'd like to stay in touch or have any questions, you can reach us here:</p>
+<p>
+  Telegram: <a href="${SOCIAL.telegram}" style="color:#229ed9">${SOCIAL.telegramLabel}</a><br>
+  Snapchat: <a href="${SOCIAL.snapchat}" style="color:#d4a800">${SOCIAL.snapchatLabel}</a><br>
+  WhatsApp: <a href="${SOCIAL.whatsapp}" style="color:#25d366">${SOCIAL.whatsappLabel}</a>
+</p>
+<p>Or simply reply to this email. We read every message.</p>
+<p>Best regards,<br>Stella</p>
+</div>`,
+  },
   {
     category: "Social & Follow Us",
     name: "Follow us on social media",
@@ -22,12 +50,11 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     htmlBody: `<p>Hi {{firstName}},</p>
 <p>We'd love to keep you posted on new products, offers, and updates — the fastest way is to follow us where we post daily:</p>
 <p style="text-align:center;margin:24px 0">
-  <a href="https://facebook.com/yourpage" style="display:inline-block;margin:4px;padding:10px 18px;background:#1877f2;color:#fff;border-radius:6px;text-decoration:none">Follow on Facebook</a>
-  <a href="https://instagram.com/yourpage" style="display:inline-block;margin:4px;padding:10px 18px;background:#e4405f;color:#fff;border-radius:6px;text-decoration:none">Follow on Instagram</a>
-  <a href="https://t.me/yourchannel" style="display:inline-block;margin:4px;padding:10px 18px;background:#229ed9;color:#fff;border-radius:6px;text-decoration:none">Join on Telegram</a>
+  <a href="${SOCIAL.telegram}" style="display:inline-block;margin:4px;padding:10px 18px;background:#229ed9;color:#fff;border-radius:6px;text-decoration:none">Join on Telegram</a>
+  <a href="${SOCIAL.snapchat}" style="display:inline-block;margin:4px;padding:10px 18px;background:#fffc00;color:#111;border-radius:6px;text-decoration:none">Add on Snapchat</a>
+  <a href="${SOCIAL.whatsapp}" style="display:inline-block;margin:4px;padding:10px 18px;background:#25d366;color:#fff;border-radius:6px;text-decoration:none">Chat on WhatsApp</a>
 </p>
-<p>See you there!</p>
-<!-- Replace the three links above with your real page/channel URLs before sending. -->`,
+<p>See you there!</p>`,
   },
   {
     category: "Promotional",

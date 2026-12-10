@@ -42,16 +42,29 @@ export async function clearSessionCookie() {
   store.delete(COOKIE_NAME);
 }
 
-export async function getCurrentUser() {
+/**
+ * Local-dev escape hatch: with AUTH_DISABLED=true (never set in production),
+ * requests without a valid session act as the oldest user, so no login is needed.
+ */
+const AUTH_DISABLED =
+  process.env.AUTH_DISABLED === "true" && process.env.NODE_ENV !== "production";
+
+async function getSessionUser() {
   const store = await cookies();
   const token = store.get(COOKIE_NAME)?.value;
   if (!token) return null;
   try {
     const payload = jwt.verify(token, requireSecret()) as { sub: string };
-    return db.user.findUnique({ where: { id: payload.sub } });
+    return await db.user.findUnique({ where: { id: payload.sub } });
   } catch {
     return null;
   }
+}
+
+export async function getCurrentUser() {
+  const user = await getSessionUser();
+  if (user || !AUTH_DISABLED) return user;
+  return db.user.findFirst({ orderBy: { createdAt: "asc" } });
 }
 
 /** First workspace owned by the current user; MVP assumes one workspace per user. */
