@@ -6,6 +6,24 @@ import { resolveSegmentContacts, type SegmentRules } from "@/lib/segmentation/en
 export async function queueCampaign(campaignId: string): Promise<number> {
   const campaign = await db.campaign.findUniqueOrThrow({ where: { id: campaignId } });
 
+  // Hand-picked campaigns already have their recipients; only drop any who became
+  // ineligible since the campaign was created, instead of adding the whole list.
+  const preselected = await db.campaignRecipient.findMany({
+    where: { campaignId },
+    select: { id: true, contact: { select: { email: true, status: true } } },
+  });
+  if (preselected.length > 0) {
+    const suppressed = await getSuppressedEmailSet(campaign.workspaceId);
+    const ineligible = preselected
+      .filter((r) => r.contact.status !== "SUBSCRIBED" || suppressed.has(r.contact.email))
+      .map((r) => r.id);
+    await db.$transaction([
+      db.campaignRecipient.deleteMany({ where: { id: { in: ineligible } } }),
+      db.campaign.update({ where: { id: campaign.id }, data: { status: "SENDING" } }),
+    ]);
+    return preselected.length - ineligible.length;
+  }
+
   const contacts = campaign.segmentId
     ? await resolveSegmentContacts(
         campaign.workspaceId,
